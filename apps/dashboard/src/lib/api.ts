@@ -1,0 +1,194 @@
+export interface HealthResponse {
+  status: string;
+  flagsmith: {
+    healthy: boolean;
+    apiUrl: string;
+  };
+  timestamp: string;
+}
+
+export interface Persona {
+  identity: string;
+  name: string;
+  traits: Record<string, string | number | boolean>;
+  group?: string;
+}
+
+export interface NormalizedFlag {
+  name: string;
+  enabled: boolean;
+  value: string | number | boolean | null;
+  reason: string;
+}
+
+export interface EvaluationMatrix {
+  environment: string;
+  evaluatedAt: string;
+  features: string[];
+  personas: Persona[];
+  cells: Record<string, Record<string, NormalizedFlag>>;
+}
+
+export interface PolicyViolation {
+  policyId: string;
+  policyName: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  personaIdentity: string;
+  personaName: string;
+  flagName: string;
+  expected: unknown;
+  actual: unknown;
+  explanation: string;
+}
+
+export interface PolicyResult {
+  policy: {
+    id: string;
+    name: string;
+    description?: string;
+    severity: 'critical' | 'high' | 'medium' | 'low';
+    when: Record<string, unknown>;
+    assert: Record<string, unknown>;
+  };
+  status: 'pass' | 'fail';
+  matchedPersonasCount: number;
+  violations: PolicyViolation[];
+}
+
+export interface PolicySuiteResult {
+  evaluatedAt: string;
+  totalPolicies: number;
+  passedCount: number;
+  failedCount: number;
+  criticalViolationsCount: number;
+  highViolationsCount: number;
+  results: PolicyResult[];
+  allViolations: PolicyViolation[];
+}
+
+export interface BaselineSummary {
+  id: string;
+  name?: string;
+  createdAt: string;
+  environment: string;
+  personaCount: number;
+  featureCount: number;
+  policyViolationsCount: number;
+}
+
+export interface FlagDiff {
+  flagName: string;
+  personaIdentity: string;
+  personaName: string;
+  changeType: 'enabled_changed' | 'value_changed' | 'flag_added' | 'flag_removed';
+  baselineEnabled: boolean | null;
+  currentEnabled: boolean | null;
+  baselineValue: unknown;
+  currentValue: unknown;
+  baselineReason?: string;
+  currentReason?: string;
+}
+
+export interface RegressionComparison {
+  baselineId: string;
+  baselineCreatedAt: string;
+  comparedAt: string;
+  hasRegressions: boolean;
+  totalDiffs: number;
+  diffs: FlagDiff[];
+  affectedPersonas: string[];
+  affectedFeatures: string[];
+}
+
+export interface StatsResponse {
+  flagsmith: {
+    healthy: boolean;
+    apiUrl: string;
+  };
+  stats: {
+    totalFlags: number;
+    totalPersonas: number;
+    totalPolicies: number;
+    passedPolicies: number;
+    failedPolicies: number;
+    passRate: number;
+    totalBaselines: number;
+    criticalViolations: number;
+    highViolations: number;
+  };
+  latestViolations: PolicyViolation[];
+  lastEvaluatedAt: string | null;
+}
+
+const API_BASE = '/api';
+
+export async function fetchHealth(): Promise<HealthResponse> {
+  const res = await fetch(`${API_BASE}/health`);
+  return res.json();
+}
+
+export async function fetchStats(): Promise<StatsResponse> {
+  const res = await fetch(`${API_BASE}/stats`);
+  return res.json();
+}
+
+export async function fetchPersonas(): Promise<{ personas: Persona[] }> {
+  const res = await fetch(`${API_BASE}/personas`);
+  return res.json();
+}
+
+export async function createPersona(persona: Persona): Promise<{ persona: Persona }> {
+  const res = await fetch(`${API_BASE}/personas`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(persona)
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function deletePersona(identity: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/personas/${identity}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export async function triggerEvaluation(): Promise<{ matrix: EvaluationMatrix; policyResult: PolicySuiteResult }> {
+  const res = await fetch(`${API_BASE}/evaluate`, { method: 'POST' });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchMatrix(): Promise<{ matrix: EvaluationMatrix }> {
+  const res = await fetch(`${API_BASE}/matrix`);
+  return res.json();
+}
+
+export async function fetchPolicies(): Promise<{ policies: PolicyResult['policy'][]; latestResult: PolicySuiteResult | null }> {
+  const res = await fetch(`${API_BASE}/policies`);
+  return res.json();
+}
+
+export async function fetchBaselines(): Promise<{ baselines: BaselineSummary[] }> {
+  const res = await fetch(`${API_BASE}/baselines`);
+  return res.json();
+}
+
+export async function saveBaseline(name?: string): Promise<{ baseline: unknown }> {
+  const res = await fetch(`${API_BASE}/baselines`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function compareBaseline(baselineId?: string): Promise<{ comparison: RegressionComparison }> {
+  const res = await fetch(`${API_BASE}/baselines/compare`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baselineId })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
