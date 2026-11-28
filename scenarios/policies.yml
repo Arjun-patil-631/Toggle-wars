@@ -1,0 +1,28 @@
+policies:
+  - id: POL-001
+    name: Protect staff refund access
+    description: Staff refunds must never be exposed to regular customers
+    severity: critical
+    when:
+      role: customer
+    assert:
+      staff_refunds: false
+
+  - id: POL-002
+    name: Protect premium functionality
+    description: Free-tier users must not receive premium dashboard or AI recommendations
+    severity: high
+    when:
+      plan: free
+    assert:
+      ai_recommendations: false
+      premium_dashboard: false
+
+  - id: POL-003
+    name: Restrict beta features
+    description: Non-beta participants must not receive the beta editor
+    severity: medium
+    when:
+      beta: false
+    assert:
+      beta_editor: false
