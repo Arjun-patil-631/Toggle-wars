@@ -14,7 +14,10 @@ export const RegressionWatch: React.FC = () => {
   const [comparison, setComparison] = useState<RegressionComparison | null>(null);
   const [loading, setLoading] = useState(true);
   const [comparing, setComparing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [newBaselineName, setNewBaselineName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   const loadBaselines = async () => {
     try {
@@ -39,11 +42,12 @@ export const RegressionWatch: React.FC = () => {
     if (!targetId) return;
 
     setComparing(true);
+    setError(null);
     try {
       const data = await compareBaseline(targetId);
       setComparison(data.comparison);
     } catch (err) {
-      alert(`Compare failed: ${(err as Error).message}`);
+      setError(`Comparison failed: ${(err as Error).message}`);
     } finally {
       setComparing(false);
     }
@@ -51,13 +55,19 @@ export const RegressionWatch: React.FC = () => {
 
   const handleSaveSnapshot = async () => {
     const name = newBaselineName.trim() || undefined;
+    setSaving(true);
+    setSaveSuccess(false);
+    setError(null);
     try {
       await saveBaseline(name);
       setNewBaselineName('');
       await loadBaselines();
-      alert('Snapshot recorded successfully!');
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
-      alert(`Save failed: ${(err as Error).message}`);
+      setError(`Save failed: ${(err as Error).message}`);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -90,29 +100,51 @@ export const RegressionWatch: React.FC = () => {
           />
           <button
             onClick={handleSaveSnapshot}
-            className="flex items-center space-x-1 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded transition-colors shrink-0"
+            disabled={saving}
+            className="flex items-center space-x-1 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-semibold rounded transition-colors shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Save Baseline</span>
+            <span>{saving ? 'Saving...' : 'Save Baseline'}</span>
           </button>
         </div>
       </div>
+
+      {/* Inline feedback banners */}
+      {saveSuccess && (
+        <div className="p-3 rounded-md bg-green-950/20 border border-green-900/30 text-xs text-green-300 flex items-center space-x-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>Baseline saved successfully!</span>
+        </div>
+      )}
+      {error && (
+        <div className="p-3 rounded-md bg-red-950/20 border border-red-900/30 text-xs text-red-300 flex items-center justify-between space-x-2">
+          <div className="flex items-center space-x-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button onClick={() => setError(null)} className="text-red-400 hover:text-red-200 font-bold text-sm leading-none">×</button>
+        </div>
+      )}
 
       {/* Baseline Selector & Compare Trigger */}
       <div className="p-5 rounded-lg bg-[#12121c] border border-[#1f1f2e] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center space-x-3 text-xs">
           <span className="text-slate-400 font-semibold">Select Baseline:</span>
-          <select
-            value={selectedBaselineId}
-            onChange={(e) => setSelectedBaselineId(e.target.value)}
-            className="bg-[#0e0e18] border border-[#26263a] rounded px-3 py-1.5 text-white font-mono text-xs outline-none"
-          >
-            {baselines.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name ? `${b.name} (${b.id})` : b.id} - {new Date(b.createdAt).toLocaleDateString()}
-              </option>
-            ))}
-          </select>
+          {baselines.length === 0 ? (
+            <span className="text-slate-500 italic">No baselines saved yet — save one above first.</span>
+          ) : (
+            <select
+              value={selectedBaselineId}
+              onChange={(e) => setSelectedBaselineId(e.target.value)}
+              className="bg-[#0e0e18] border border-[#26263a] rounded px-3 py-1.5 text-white font-mono text-xs outline-none"
+            >
+              {baselines.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name ? `${b.name} (${b.id})` : b.id} - {new Date(b.createdAt).toLocaleDateString()}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <button
@@ -162,8 +194,8 @@ export const RegressionWatch: React.FC = () => {
                     <th className="py-2.5 px-4">Persona</th>
                     <th className="py-2.5 px-4">Flag</th>
                     <th className="py-2.5 px-4">Change Type</th>
-                    <th className="py-2.5 px-4">Baseline Value</th>
-                    <th className="py-2.5 px-4">Current Value</th>
+                    <th className="py-2.5 px-4">Baseline State</th>
+                    <th className="py-2.5 px-4">Current State</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#181824]">
@@ -186,10 +218,9 @@ export const RegressionWatch: React.FC = () => {
                       <td className="py-2.5 px-4 text-slate-400 font-mono">
                         {String(diff.baselineEnabled)}
                       </td>
-                      <td className="py-2.5 px-4 font-bold font-mono text-white">
-                        <span className="inline-flex items-center space-x-1.5 text-amber-300">
-                          <span>{String(diff.currentEnabled)}</span>
-                          <ArrowRight className="h-3 w-3 text-slate-500" />
+                      <td className="py-2.5 px-4 font-bold font-mono">
+                        <span className={diff.currentEnabled ? 'text-red-300' : 'text-green-300'}>
+                          {String(diff.currentEnabled)}
                         </span>
                       </td>
                     </tr>

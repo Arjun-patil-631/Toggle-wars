@@ -1,6 +1,9 @@
+# FlagTripwire configuration file
+# Note: Sensitive credentials (API keys) are loaded from .env, NOT from this file.
+# See .env.example for required environment variables.
 flagsmith:
   api_url: http://localhost:8000
-  environment_key: ${FLAGSMITH_ENVIRONMENT_KEY}
+  # environment_key is intentionally omitted — set FLAGSMITH_ENVIRONMENT_KEY in .env
 personas: ./scenarios/personas.yml
 policies: ./scenarios/policies.yml
 data_dir: ./.flagtripwire-data

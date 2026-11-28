@@ -29,10 +29,10 @@ personas:
   - identity: staff_member
     name: Internal Staff Member
     traits:
-      plan: enterprise
+      plan: staff
       role: staff
       country: US
-      beta: false
+      beta: true
     group: internal
 
   - identity: beta_tester

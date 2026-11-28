@@ -153,8 +153,9 @@ app.get('/api/matrix', async (_req: Request, res: Response) => {
   try {
     if (!cachedMatrix) {
       const pm = await getPersonaManager();
-      const evaluations = await evalEngine.evaluatePersonas(pm.getAll());
-      cachedMatrix = EvaluationEngine.constructMatrix(pm.getAll(), evaluations);
+      const personas = pm.getAll();
+      const evaluations = await evalEngine.evaluatePersonas(personas);
+      cachedMatrix = EvaluationEngine.constructMatrix(personas, evaluations);
     }
     res.json({ matrix: cachedMatrix });
   } catch (err) {
@@ -240,7 +241,7 @@ app.get('/api/stats', async (_req: Request, res: Response) => {
 
     const totalPersonas = personas.length;
     const totalPolicies = policies.length;
-    const totalFlags = cachedMatrix ? cachedMatrix.features.length : 5;
+    const totalFlags = cachedMatrix ? cachedMatrix.features.length : 0;
     const totalBaselines = baselines.length;
 
     const passedCount = cachedPolicyResult ? cachedPolicyResult.passedCount : totalPolicies;

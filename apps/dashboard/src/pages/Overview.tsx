@@ -16,6 +16,8 @@ import { Link } from 'react-router-dom';
 export const Overview: React.FC = () => {
   const [data, setData] = useState<StatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [evaluating, setEvaluating] = useState(false);
+  const [evalError, setEvalError] = useState<string | null>(null);
 
   const loadData = async () => {
     try {
@@ -25,6 +27,19 @@ export const Overview: React.FC = () => {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRunEvaluation = async () => {
+    setEvaluating(true);
+    setEvalError(null);
+    try {
+      await triggerEvaluation();
+      await loadData();
+    } catch (err) {
+      setEvalError((err as Error).message);
+    } finally {
+      setEvaluating(false);
     }
   };
 
@@ -73,8 +88,27 @@ export const Overview: React.FC = () => {
             <span>View Flag Matrix</span>
             <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
           </Link>
+          <button
+            onClick={handleRunEvaluation}
+            disabled={evaluating}
+            className="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white transition-colors flex items-center space-x-1.5"
+          >
+            <Play className="h-3.5 w-3.5" />
+            <span>{evaluating ? 'Evaluating...' : 'Run Evaluation'}</span>
+          </button>
         </div>
       </div>
+
+      {/* Evaluation Error Banner if triggered */}
+      {evalError && (
+        <div className="p-3.5 rounded-md bg-red-950/25 border border-red-900/40 text-xs text-red-300 flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
+            <span>Evaluation trigger error: {evalError}</span>
+          </div>
+          <button onClick={() => setEvalError(null)} className="text-red-400 hover:text-red-200 font-bold text-sm">×</button>
+        </div>
+      )}
 
       {/* Primary KPI Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

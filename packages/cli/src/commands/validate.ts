@@ -14,7 +14,10 @@ export async function validateCommand(): Promise<void> {
     config = loadConfig();
     console.log(chalk.green(`✓ Configuration loaded successfully`));
     console.log(`  Flagsmith API:    ${chalk.cyan(config.flagsmith.apiUrl)}`);
-    console.log(`  Environment Key:  ${chalk.cyan('ser.*** (set)')}`);
+    const keySet = config.flagsmith.environmentKey.length > 0;
+    const keyType = config.flagsmith.environmentKey.startsWith('ser.') ? 'server-side key' : 'client-side key';
+    const keyDisplay = keySet ? chalk.green(`✓ set (${keyType})`) : chalk.red('✗ NOT SET');
+    console.log(`  Environment Key:  ${keyDisplay}`);
   } catch (err) {
     console.log(chalk.red(`✗ Failed to load configuration: ${(err as Error).message}`));
     hasErrors = true;

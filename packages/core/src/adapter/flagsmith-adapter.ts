@@ -100,19 +100,15 @@ export class FlagsmithCliAdapter implements IFlagEvaluator {
       persona,
       flags,
       evaluatedAt: new Date().toISOString(),
-      environment: this.config.environmentKey,
+      environment: this.config.apiUrl,
       durationMs,
       raw: parsed
     };
   }
 
   public async evaluatePersonas(personas: Persona[]): Promise<PersonaEvaluation[]> {
-    const results: PersonaEvaluation[] = [];
-    for (const persona of personas) {
-      const evaluation = await this.evaluatePersona(persona);
-      results.push(evaluation);
-    }
-    return results;
+    // Evaluate all personas in parallel for speed
+    return Promise.all(personas.map((p) => this.evaluatePersona(p)));
   }
 
   private parseResponse(stdout: string): { flags: Record<string, { name: string; enabled: boolean; value: string | number | boolean | null; reason: string }> } {

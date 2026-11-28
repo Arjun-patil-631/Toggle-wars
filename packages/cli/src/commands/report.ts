@@ -57,7 +57,10 @@ export async function reportCommand(options: ReportCommandOptions): Promise<void
 
   let regressionResult = null;
   if (options.baseline) {
-    const baseline = await baselineManager.getBaseline(options.baseline);
+    const isExplicitId = typeof options.baseline === 'string' && options.baseline !== 'true' && options.baseline !== 'latest';
+    const baseline = isExplicitId
+      ? await baselineManager.getBaseline(options.baseline)
+      : await baselineManager.getLatestBaseline();
     if (baseline) {
       regressionResult = RegressionComparator.compare(baseline, matrix, policyResult);
     }

@@ -59,7 +59,7 @@ program
   .description('Generate an evaluation and policy compliance report')
   .option('-f, --format <format>', 'Report format: terminal, json, or html', 'terminal')
   .option('-o, --output <path>', 'Output file path (for html format)')
-  .option('-b, --baseline <id>', 'Baseline ID to compare against')
+  .option('-b, --baseline [id]', 'Baseline ID to compare against (or latest if omitted)')
   .action(reportCommand);
 
 program.parse(process.argv);
