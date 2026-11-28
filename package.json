@@ -5,7 +5,8 @@
   "description": "Automated feature-flag testing and regression protection for self-hosted Flagsmith",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "demo/*"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
