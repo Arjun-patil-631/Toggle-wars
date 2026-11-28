@@ -6,3 +6,7 @@ export * from './evaluator/evaluation-engine.js';
 export * from './policies/policy-types.js';
 export * from './policies/policy-parser.js';
 export * from './policies/policy-engine.js';
+export * from './regression/regression-types.js';
+export * from './regression/baseline-storage.js';
+export * from './regression/baseline-manager.js';
+export * from './regression/regression-comparator.js';
