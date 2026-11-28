@@ -1,0 +1,27 @@
+{
+  "name": "flagtripwire",
+  "version": "0.1.0",
+  "description": "CLI toolkit for feature-flag testing and regression protection with self-hosted Flagsmith",
+  "type": "module",
+  "bin": {
+    "flagtripwire": "./dist/bin/flagtripwire.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@flagtripwire/core": "*",
+    "chalk": "^5.4.1",
+    "commander": "^13.1.0",
+    "dotenv": "^16.4.7",
+    "ora": "^8.2.0",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1"
+  }
+}

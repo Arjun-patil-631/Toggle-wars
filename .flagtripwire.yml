@@ -1,0 +1,6 @@
+flagsmith:
+  api_url: http://localhost:8000
+  environment_key: ${FLAGSMITH_ENVIRONMENT_KEY}
+personas: ./scenarios/personas.yml
+policies: ./scenarios/policies.yml
+data_dir: ./.flagtripwire-data
