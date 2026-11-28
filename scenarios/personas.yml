@@ -1,0 +1,45 @@
+personas:
+  - identity: free_customer
+    name: Free Customer
+    traits:
+      plan: free
+      role: customer
+      country: IN
+      beta: false
+    group: customers
+
+  - identity: premium_customer
+    name: Premium Customer
+    traits:
+      plan: premium
+      role: customer
+      country: US
+      beta: false
+    group: customers
+
+  - identity: enterprise_customer
+    name: Enterprise Customer
+    traits:
+      plan: enterprise
+      role: customer
+      country: UK
+      beta: false
+    group: customers
+
+  - identity: staff_member
+    name: Internal Staff Member
+    traits:
+      plan: enterprise
+      role: staff
+      country: US
+      beta: false
+    group: internal
+
+  - identity: beta_tester
+    name: Beta Tester
+    traits:
+      plan: free
+      role: customer
+      country: IN
+      beta: true
+    group: beta

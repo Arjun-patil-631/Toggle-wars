@@ -1,0 +1,22 @@
+{
+  "name": "flagtripwire-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Automated feature-flag testing and regression protection for self-hosted Flagsmith",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:core": "npm run test -w @flagtripwire/core"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "dotenv": "^18.0.10",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}
