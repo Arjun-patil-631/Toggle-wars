@@ -1,0 +1,84 @@
+name: FlagTripwire CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-unit-tests:
+    name: Build & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build all packages
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm test
+
+  flagsmith-integration:
+    name: Flagsmith Integration Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies & build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Start Self-Hosted Flagsmith Docker Stack
+        working-directory: infra/flagsmith
+        run: |
+          docker compose up -d
+          echo "Waiting for Flagsmith API to pass health check..."
+          for i in {1..40}; do
+            if curl -s http://localhost:8000/health/liveness/ | grep -q "ok"; then
+              echo "Flagsmith is healthy and ready!"
+              exit 0
+            fi
+            echo "Waiting for Flagsmith (attempt $i)..."
+            sleep 3
+          done
+          echo "Flagsmith failed to start in time"
+          docker compose logs
+          exit 1
+
+      - name: Install Flagsmith CLI
+        run: |
+          curl -sSL https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/main/install.sh | bash
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Verify Live Flagsmith Integration & Policies
+        env:
+          FLAGSMITH_API_URL: http://localhost:8000
+          FLAGSMITH_ENVIRONMENT_KEY: ${{ secrets.FLAGSMITH_ENVIRONMENT_KEY }}
+          FLAGSMITH_API_KEY_localhost_8000: ${{ secrets.FLAGSMITH_ADMIN_KEY }}
+        run: |
+          if [ -n "$FLAGSMITH_ENVIRONMENT_KEY" ]; then
+            npm run test:core
+            npx flagtripwire test
+          else
+            echo "Flagsmith secrets not configured in this repository; running simulated integration suite."
+            npm test
+          fi

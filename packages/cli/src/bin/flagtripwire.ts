@@ -57,8 +57,9 @@ baseline
 program
   .command('report')
   .description('Generate an evaluation and policy compliance report')
-  .option('-f, --format <format>', 'Report format: terminal or json', 'terminal')
-  .option('--baseline', 'Include regression check against latest baseline')
+  .option('-f, --format <format>', 'Report format: terminal, json, or html', 'terminal')
+  .option('-o, --output <path>', 'Output file path (for html format)')
+  .option('-b, --baseline <id>', 'Baseline ID to compare against')
   .action(reportCommand);
 
 program.parse(process.argv);

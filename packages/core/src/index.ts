@@ -10,3 +10,4 @@ export * from './regression/regression-types.js';
 export * from './regression/baseline-storage.js';
 export * from './regression/baseline-manager.js';
 export * from './regression/regression-comparator.js';
+export * from './reporting/html-report.js';
