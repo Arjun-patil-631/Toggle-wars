@@ -56,7 +56,8 @@ export const Overview: React.FC = () => {
   }
 
   const stats = data?.stats;
-  const isHealthy = stats ? stats.failedPolicies === 0 : false;
+  const isEvaluated = data?.evaluated ?? false;
+  const isHealthy = isEvaluated && stats ? stats.failedPolicies === 0 : false;
 
   return (
     <div className="space-y-8 max-w-6xl">
@@ -67,12 +68,18 @@ export const Overview: React.FC = () => {
             <span>Evaluation & Safety Overview</span>
             <span
               className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
-                isHealthy
+                !isEvaluated
+                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                  : isHealthy
                   ? 'bg-green-500/10 text-green-400 border-green-500/20'
                   : 'bg-red-500/10 text-red-400 border-red-500/20'
               }`}
             >
-              {isHealthy ? 'All Systems Guarded' : `${stats?.failedPolicies} Policy Violations`}
+              {!isEvaluated
+                ? 'Not Evaluated'
+                : isHealthy
+                ? 'All Systems Guarded'
+                : `${stats?.failedPolicies} Policy Violations`}
             </span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
@@ -140,7 +147,9 @@ export const Overview: React.FC = () => {
         <div className="p-5 rounded-lg bg-[#12121c] border border-[#1f1f2e] space-y-3">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-medium">Policy Pass Rate</span>
-            {isHealthy ? (
+            {!isEvaluated ? (
+              <ShieldAlert className="h-4 w-4 text-amber-400" />
+            ) : isHealthy ? (
               <ShieldCheck className="h-4 w-4 text-green-400" />
             ) : (
               <ShieldAlert className="h-4 w-4 text-red-400" />
@@ -149,13 +158,21 @@ export const Overview: React.FC = () => {
           <div className="flex items-baseline space-x-2">
             <span
               className={`text-2xl font-bold font-mono ${
-                isHealthy ? 'text-green-400' : 'text-red-400'
+                !isEvaluated
+                  ? 'text-amber-400'
+                  : isHealthy
+                  ? 'text-green-400'
+                  : 'text-red-400'
               }`}
             >
-              {stats?.passRate ?? 100}%
+              {isEvaluated && stats?.passRate !== null && stats?.passRate !== undefined
+                ? `${stats.passRate}%`
+                : 'Not Evaluated'}
             </span>
             <span className="text-[11px] text-slate-500">
-              {stats?.passedPolicies}/{stats?.totalPolicies} rules passed
+              {isEvaluated
+                ? `${stats?.passedPolicies}/${stats?.totalPolicies} rules passed`
+                : `${stats?.totalPolicies ?? 0} rules pending`}
             </span>
           </div>
         </div>
@@ -189,7 +206,17 @@ export const Overview: React.FC = () => {
           </Link>
         </div>
 
-        {data?.latestViolations && data.latestViolations.length > 0 ? (
+        {!isEvaluated ? (
+          <div className="p-4 rounded-md bg-amber-950/15 border border-amber-900/30 text-xs text-amber-300 flex items-center space-x-3">
+            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+            <div>
+              <p className="font-semibold">No evaluation has been run yet.</p>
+              <p className="text-slate-400 text-[11px] mt-0.5">
+                Click "Run Evaluation" above to evaluate all personas against Flagsmith and enforce policies.
+              </p>
+            </div>
+          </div>
+        ) : data?.latestViolations && data.latestViolations.length > 0 ? (
           <div className="space-y-2.5">
             {data.latestViolations.map((v, i) => (
               <div

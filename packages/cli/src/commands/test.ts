@@ -3,10 +3,12 @@ import {
   EvaluationEngine,
   FlagsmithCliAdapter,
   JsonFileBaselineStorage,
+  JsonFileTestRunStorage,
   PersonaManager,
   PolicyEngine,
   PolicyParser,
-  RegressionComparator
+  RegressionComparator,
+  ReplayEngine
 } from '@flagtripwire/core';
 import chalk from 'chalk';
 import ora from 'ora';
@@ -83,6 +85,11 @@ export async function testCommand(options: {
 
   const policyEngine = new PolicyEngine(policies);
   const policyResult = policyEngine.evaluate(evaluations);
+
+  // Record test run for Replay Lab
+  const runStorage = new JsonFileTestRunStorage(path.resolve(process.cwd(), config.dataDir));
+  const replayEngine = new ReplayEngine(runStorage);
+  await replayEngine.saveRun(matrix, { source: 'cli', policyResult });
 
   // Optional: Baseline comparison
   const storage = new JsonFileBaselineStorage(path.resolve(process.cwd(), config.dataDir));

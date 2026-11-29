@@ -10,10 +10,11 @@ import { EvaluationMatrix } from '../types.js';
 
 config({ path: path.resolve(process.cwd(), '.env') });
 
+const runIntegration = process.env.FLAGSMITH_INTEGRATION === 'true';
 const apiUrl = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
-const environmentKey = process.env.FLAGSMITH_ENVIRONMENT_KEY || 'HyDoLFthRsrz9EPQ5YWBvG';
+const environmentKey = process.env.FLAGSMITH_ENVIRONMENT_KEY || '';
 
-describe('Regression Integration Tests against Live Flagsmith', () => {
+describe.skipIf(!runIntegration)('Regression Integration Tests against Live Flagsmith', () => {
   it('saves live evaluation as baseline and verifies compare against current live state produces 0 regressions', async () => {
     const adapter = new FlagsmithCliAdapter({ apiUrl, environmentKey });
     const evalEngine = new EvaluationEngine(adapter);

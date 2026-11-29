@@ -8,11 +8,11 @@ import { PersonaManager } from '../personas/persona-manager.js';
 // Load local .env for integration testing
 config({ path: path.resolve(process.cwd(), '.env') });
 
+const runIntegration = process.env.FLAGSMITH_INTEGRATION === 'true';
 const apiUrl = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
-// Use the Development environment client-side SDK key
-const environmentKey = process.env.FLAGSMITH_ENVIRONMENT_KEY || 'HyDoLFthRsrz9EPQ5YWBvG';
+const environmentKey = process.env.FLAGSMITH_ENVIRONMENT_KEY || '';
 
-describe('Flagsmith Live Integration Test', () => {
+describe.skipIf(!runIntegration)('Flagsmith Live Integration Test', () => {
   it('connects to live self-hosted Flagsmith CLI and evaluates real personas', async () => {
     const adapter = new FlagsmithCliAdapter({
       apiUrl,

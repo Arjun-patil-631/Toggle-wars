@@ -27,10 +27,10 @@ jobs:
         run: npm run build
 
       - name: Run unit tests
-        run: npm test
+        run: npm run test:unit
 
   flagsmith-integration:
-    name: Flagsmith Integration Verification
+    name: Flagsmith Live Integration Tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -52,33 +52,34 @@ jobs:
         run: |
           docker compose up -d
           echo "Waiting for Flagsmith API to pass health check..."
-          for i in {1..40}; do
-            if curl -s http://localhost:8000/health/liveness/ | grep -q "ok"; then
+          for i in {1..45}; do
+            if curl -sf http://localhost:8000/health/liveness/ | grep -q "ok"; then
               echo "Flagsmith is healthy and ready!"
+              docker compose ps -a
               exit 0
             fi
             echo "Waiting for Flagsmith (attempt $i)..."
-            sleep 3
+            sleep 4
           done
           echo "Flagsmith failed to start in time"
+          docker compose ps -a
           docker compose logs
           exit 1
 
-      - name: Install Flagsmith CLI
+      - name: Install Flagsmith CLI v2
         run: |
           curl -sSL https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/main/install.sh | bash
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
-      - name: Verify Live Flagsmith Integration & Policies
-        env:
-          FLAGSMITH_API_URL: http://localhost:8000
-          FLAGSMITH_ENVIRONMENT_KEY: ${{ secrets.FLAGSMITH_ENVIRONMENT_KEY }}
-          FLAGSMITH_API_KEY_localhost_8000: ${{ secrets.FLAGSMITH_ADMIN_KEY }}
+      - name: Bootstrap Flagsmith Test Project, Flags & Segments
+        run: node scripts/ci-bootstrap-flagsmith.mjs
+
+      - name: Run FlagTripwire Integration Tests
+        run: npm run test:integration
+
+      - name: Verify FlagTripwire CLI Against Live Flagsmith
         run: |
-          if [ -n "$FLAGSMITH_ENVIRONMENT_KEY" ]; then
-            npm run test:core
-            npx flagtripwire test
-          else
-            echo "Flagsmith secrets not configured in this repository; running simulated integration suite."
-            npm test
-          fi
+          npx flagtripwire validate
+          npx flagtripwire test
+          npx flagtripwire baseline save --name ci-baseline
+          npx flagtripwire baseline compare

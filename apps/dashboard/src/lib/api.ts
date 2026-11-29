@@ -105,13 +105,14 @@ export interface StatsResponse {
     healthy: boolean;
     apiUrl: string;
   };
+  evaluated: boolean;
   stats: {
     totalFlags: number;
     totalPersonas: number;
     totalPolicies: number;
     passedPolicies: number;
     failedPolicies: number;
-    passRate: number;
+    passRate: number | null;
     totalBaselines: number;
     criticalViolations: number;
     highViolations: number;
@@ -183,11 +184,83 @@ export async function saveBaseline(name?: string): Promise<{ baseline: unknown }
   return res.json();
 }
 
+export interface TestRunSummary {
+  id: string;
+  source: 'cli' | 'dashboard' | 'api';
+  createdAt: string;
+  environment: string;
+  personaCount: number;
+  featureCount: number;
+  passedPolicies: number;
+  failedPolicies: number;
+}
+
+export interface TestRunRecord {
+  id: string;
+  source: 'cli' | 'dashboard' | 'api';
+  createdAt: string;
+  environment: string;
+  personas: Persona[];
+  features: string[];
+  cells: Record<string, Record<string, NormalizedFlag>>;
+  policyResult?: PolicySuiteResult;
+}
+
+export interface ReplayFeatureChange {
+  personaIdentity: string;
+  personaName: string;
+  flagName: string;
+  changeType: 'enabled_changed' | 'value_changed' | 'flag_added' | 'flag_removed';
+  originalEnabled: boolean | null;
+  currentEnabled: boolean | null;
+  originalValue: unknown;
+  currentValue: unknown;
+  originalReason?: string;
+  currentReason?: string;
+}
+
+export interface ReplayComparisonResult {
+  runId: string;
+  replayMode: 'input_replay';
+  note: string;
+  originalEvaluatedAt: string;
+  replayedAt: string;
+  originalEnvironment: string;
+  currentEnvironment: string;
+  hasChanges: boolean;
+  totalChanges: number;
+  changes: ReplayFeatureChange[];
+  originalMatrix: EvaluationMatrix;
+  currentMatrix: EvaluationMatrix;
+  originalPolicyResult?: PolicySuiteResult;
+  currentPolicyResult?: PolicySuiteResult;
+}
+
 export async function compareBaseline(baselineId?: string): Promise<{ comparison: RegressionComparison }> {
   const res = await fetch(`${API_BASE}/baselines/compare`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ baselineId })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchRuns(): Promise<{ runs: TestRunSummary[] }> {
+  const res = await fetch(`${API_BASE}/runs`);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchRun(id: string): Promise<{ run: TestRunRecord }> {
+  const res = await fetch(`${API_BASE}/runs/${encodeURIComponent(id)}`);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function replayRun(id: string): Promise<{ comparison: ReplayComparisonResult }> {
+  const res = await fetch(`${API_BASE}/runs/${encodeURIComponent(id)}/replay`, {
+    method: 'POST'
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();

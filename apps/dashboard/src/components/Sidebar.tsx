@@ -6,6 +6,7 @@ import {
   Grid3X3,
   ShieldAlert,
   GitCompare,
+  RotateCcw,
   Terminal,
   Settings,
   Flame
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { to: '/matrix', label: 'Flag Matrix', icon: Grid3X3 },
   { to: '/policies', label: 'Policies', icon: ShieldAlert },
   { to: '/regression', label: 'Regression Watch', icon: GitCompare },
+  { to: '/replay', label: 'Replay Lab', icon: RotateCcw },
   { to: '/ci', label: 'CI Integration', icon: Terminal },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];

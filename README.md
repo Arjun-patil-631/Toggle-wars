@@ -113,10 +113,10 @@ npx flagtripwire validate
 npx flagtripwire test
 
 # Save the current compliant state as a golden reference baseline
-npx flagtripwire baseline save golden-v1 --description "Production baseline"
+npx flagtripwire baseline save --name golden-v1
 
-# Compare live Flagsmith state against a saved baseline to detect regressions
-npx flagtripwire baseline compare golden-v1
+# Compare live Flagsmith state against the latest saved baseline (or pass -b <baseline-id>)
+npx flagtripwire baseline compare
 
 # Output evaluation in machine-readable JSON (ideal for CI/CD gates)
 npx flagtripwire test --json
@@ -207,7 +207,7 @@ npm run dev -w @flagtripwire/dashboard
 ### ApexStore Demo Storefront
 ```bash
 npm run dev -w @flagtripwire/demo-ecommerce
-# Serving on http://localhost:5174
+# Serving on http://localhost:3000
 ```
 
 ---

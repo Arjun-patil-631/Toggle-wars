@@ -34,8 +34,32 @@ export class FlagsmithCliAdapter implements IFlagEvaluator {
 
   public async checkHealth(): Promise<boolean> {
     try {
-      const result = await this.executeCli(['--version']);
-      return result.exitCode === 0;
+      const cliResult = await this.executeCli(['--version']);
+      if (cliResult.exitCode !== 0) {
+        return false;
+      }
+
+      const baseUrl = this.config.apiUrl.replace(/\/+$/, '');
+      const livenessRes = await fetch(`${baseUrl}/health/liveness/`, {
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!livenessRes.ok) {
+        return false;
+      }
+
+      if (this.config.environmentKey) {
+        const flagsRes = await fetch(`${baseUrl}/api/v1/flags/`, {
+          headers: {
+            'x-environment-key': this.config.environmentKey
+          },
+          signal: AbortSignal.timeout(5000)
+        });
+        if (!flagsRes.ok) {
+          return false;
+        }
+      }
+
+      return true;
     } catch {
       return false;
     }
@@ -141,9 +165,17 @@ export class FlagsmithCliAdapter implements IFlagEvaluator {
       let stdout = '';
       let stderr = '';
 
-      // Prepare child environment with resolved API URL and environment key
+      // Prepare child environment with resolved API URL and environment key.
+      // Strip any Admin API keys (FLAGSMITH_API_KEY_*) so SDK evaluations never receive admin credentials.
+      const sanitizedEnv: NodeJS.ProcessEnv = {};
+      for (const [k, v] of Object.entries(process.env)) {
+        if (!/^FLAGSMITH_API_KEY_/i.test(k)) {
+          sanitizedEnv[k] = v;
+        }
+      }
+
       const childEnv: NodeJS.ProcessEnv = {
-        ...process.env,
+        ...sanitizedEnv,
         FLAGSMITH_API_URL: this.config.apiUrl
       };
 

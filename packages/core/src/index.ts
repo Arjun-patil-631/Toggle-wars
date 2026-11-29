@@ -11,3 +11,6 @@ export * from './regression/baseline-storage.js';
 export * from './regression/baseline-manager.js';
 export * from './regression/regression-comparator.js';
 export * from './reporting/html-report.js';
+export * from './replay/replay-types.js';
+export * from './replay/run-storage.js';
+export * from './replay/replay-engine.js';

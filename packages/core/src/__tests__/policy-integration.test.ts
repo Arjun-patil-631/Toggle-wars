@@ -9,10 +9,11 @@ import { PolicyParser } from '../policies/policy-parser.js';
 
 config({ path: path.resolve(process.cwd(), '.env') });
 
+const runIntegration = process.env.FLAGSMITH_INTEGRATION === 'true';
 const apiUrl = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
-const environmentKey = process.env.FLAGSMITH_ENVIRONMENT_KEY || 'HyDoLFthRsrz9EPQ5YWBvG';
+const environmentKey = process.env.FLAGSMITH_ENVIRONMENT_KEY || '';
 
-describe('Policy Integration Tests against Live Flagsmith', () => {
+describe.skipIf(!runIntegration)('Policy Integration Tests against Live Flagsmith', () => {
   it('evaluates scenarios/policies.yml against live evaluations and confirms all PASS in baseline state', async () => {
     const adapter = new FlagsmithCliAdapter({ apiUrl, environmentKey });
     const evalEngine = new EvaluationEngine(adapter);

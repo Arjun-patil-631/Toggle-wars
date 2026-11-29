@@ -7,6 +7,7 @@ import { PersonaStudio } from './pages/PersonaStudio';
 import { FlagMatrix } from './pages/FlagMatrix';
 import { Policies } from './pages/Policies';
 import { RegressionWatch } from './pages/RegressionWatch';
+import { ReplayLab } from './pages/ReplayLab';
 import { CIIntegration } from './pages/CIIntegration';
 import { Settings } from './pages/Settings';
 import { fetchStats, StatsResponse } from './lib/api';
@@ -49,6 +50,7 @@ export const App: React.FC = () => {
               <Route path="/matrix" element={<FlagMatrix />} />
               <Route path="/policies" element={<Policies />} />
               <Route path="/regression" element={<RegressionWatch />} />
+              <Route path="/replay" element={<ReplayLab />} />
               <Route path="/ci" element={<CIIntegration />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>

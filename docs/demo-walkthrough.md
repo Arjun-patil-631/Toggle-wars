@@ -55,7 +55,7 @@ Overall Status: PASS
 
 Save this clean state as your golden reference baseline:
 ```bash
-npx flagtripwire baseline save golden-v1 --description "Verified production-safe state"
+npx flagtripwire baseline save --name golden-v1
 ```
 
 ---
@@ -65,8 +65,8 @@ npx flagtripwire baseline save golden-v1 --description "Verified production-safe
 Simulate an accidental misconfiguration in Flagsmith. An operator intends to test the refund feature but accidentally enables `staff_refunds` at the environment level without restricting it to the staff segment:
 
 ```powershell
-# In PowerShell: Enable staff_refunds globally in Flagsmith
-flagsmith flag update staff_refunds --enabled --yes
+# In PowerShell: Enable staff_refunds globally in Flagsmith (requires Admin API key in your shell)
+flagsmith flag update staff_refunds --enable --yes
 ```
 
 ---
@@ -94,9 +94,9 @@ Summary: 2 Passed, 1 Failed, 0 Warnings
 Exit Code: 1 (Build blocked by CRITICAL policy failure)
 ```
 
-Now run the baseline regression comparison:
+Now run the baseline regression comparison (defaults to latest saved baseline, or pass `-b <baseline-id>`):
 ```bash
-npx flagtripwire baseline compare golden-v1
+npx flagtripwire baseline compare
 ```
 
 **Diff Output:**
@@ -121,11 +121,12 @@ Result: REGRESSION DETECTED (Exit code 1)
 
 ### Step 4: Visualizing the Impact in the Demo App
 
-1. Start the demo e-commerce storefront:
+1. Start the FlagTripwire API server and the demo e-commerce storefront:
    ```bash
+   npm run dev -w @flagtripwire/api
    npm run dev -w @flagtripwire/demo-ecommerce
    ```
-2. Open `http://localhost:5173`.
+2. Open `http://localhost:3000`.
 3. In the top navigation, select **Free Customer (free_customer)**.
 4. **Notice the alert box immediately at the top of the storefront:**
    > `🚨 SECURITY LEAK DETECTED: This staff-only refund tool is visible to a non-staff customer! FlagTripwire policy POL-001 catches this targeting regression.`
@@ -141,7 +142,7 @@ Fix the targeting misconfiguration by disabling the environment default in Flags
 
 ```powershell
 # Restore correct configuration: staff_refunds disabled by default
-flagsmith flag update staff_refunds --disabled --yes
+flagsmith flag update staff_refunds --disable --yes
 ```
 
 *(Note: The staff segment override in Flagsmith continues to safely enable the flag specifically for users with trait `role=staff`).*
@@ -170,7 +171,7 @@ Overall Status: PASS
 
 Re-check against the baseline:
 ```bash
-npx flagtripwire baseline compare golden-v1
+npx flagtripwire baseline compare
 ```
 ```
 Regression Comparison: 0 flag state changes, 0 new violations.
@@ -178,7 +179,7 @@ All personas match baseline 'golden-v1'.
 Status: IDENTICAL
 ```
 
-In the ApexStore demo UI (`http://localhost:5173`), click **Refresh Flags** or select **Free Customer**:
+In the ApexStore demo UI (`http://localhost:3000`), click **Refresh Flags** or select **Free Customer**:
 The dangerous refund console is gone. The storefront is clean and secure.
 
 ---

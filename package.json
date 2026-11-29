@@ -9,8 +9,10 @@
     "demo/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build -w @flagtripwire/core && npm run build --workspaces --if-present",
     "test": "vitest run",
+    "test:unit": "vitest run --exclude **/*integration*.test.ts",
+    "test:integration": "vitest run packages/core/src/__tests__/*integration*.test.ts",
     "test:watch": "vitest",
     "test:core": "npm run test -w @flagtripwire/core"
   },
