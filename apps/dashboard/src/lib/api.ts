@@ -123,19 +123,34 @@ export interface StatsResponse {
 
 const API_BASE = '/api';
 
+async function handleResponse<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    const errorText = await res.text();
+    let msg = `Request failed with HTTP ${res.status}`;
+    try {
+      const parsed = JSON.parse(errorText);
+      msg = parsed.error || parsed.message || msg;
+    } catch {
+      if (errorText) msg = errorText;
+    }
+    throw new Error(msg);
+  }
+  return res.json() as Promise<T>;
+}
+
 export async function fetchHealth(): Promise<HealthResponse> {
   const res = await fetch(`${API_BASE}/health`);
-  return res.json();
+  return handleResponse<HealthResponse>(res);
 }
 
 export async function fetchStats(): Promise<StatsResponse> {
   const res = await fetch(`${API_BASE}/stats`);
-  return res.json();
+  return handleResponse<StatsResponse>(res);
 }
 
 export async function fetchPersonas(): Promise<{ personas: Persona[] }> {
   const res = await fetch(`${API_BASE}/personas`);
-  return res.json();
+  return handleResponse<{ personas: Persona[] }>(res);
 }
 
 export async function createPersona(persona: Persona): Promise<{ persona: Persona }> {
@@ -144,8 +159,7 @@ export async function createPersona(persona: Persona): Promise<{ persona: Person
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(persona)
   });
-  if (!res.ok) throw new Error(await res.text());
-  return res.json();
+  return handleResponse<{ persona: Persona }>(res);
 }
 
 export async function deletePersona(identity: string): Promise<void> {
@@ -155,23 +169,22 @@ export async function deletePersona(identity: string): Promise<void> {
 
 export async function triggerEvaluation(): Promise<{ matrix: EvaluationMatrix; policyResult: PolicySuiteResult }> {
   const res = await fetch(`${API_BASE}/evaluate`, { method: 'POST' });
-  if (!res.ok) throw new Error(await res.text());
-  return res.json();
+  return handleResponse<{ matrix: EvaluationMatrix; policyResult: PolicySuiteResult }>(res);
 }
 
 export async function fetchMatrix(): Promise<{ matrix: EvaluationMatrix }> {
   const res = await fetch(`${API_BASE}/matrix`);
-  return res.json();
+  return handleResponse<{ matrix: EvaluationMatrix }>(res);
 }
 
 export async function fetchPolicies(): Promise<{ policies: PolicyResult['policy'][]; latestResult: PolicySuiteResult | null }> {
   const res = await fetch(`${API_BASE}/policies`);
-  return res.json();
+  return handleResponse<{ policies: PolicyResult['policy'][]; latestResult: PolicySuiteResult | null }>(res);
 }
 
 export async function fetchBaselines(): Promise<{ baselines: BaselineSummary[] }> {
   const res = await fetch(`${API_BASE}/baselines`);
-  return res.json();
+  return handleResponse<{ baselines: BaselineSummary[] }>(res);
 }
 
 export async function saveBaseline(name?: string): Promise<{ baseline: unknown }> {
@@ -180,8 +193,7 @@ export async function saveBaseline(name?: string): Promise<{ baseline: unknown }
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name })
   });
-  if (!res.ok) throw new Error(await res.text());
-  return res.json();
+  return handleResponse<{ baseline: unknown }>(res);
 }
 
 export interface TestRunSummary {

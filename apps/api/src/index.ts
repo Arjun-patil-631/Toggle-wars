@@ -1,6 +1,7 @@
 import cors from 'cors';
 import { config as loadDotenv } from 'dotenv';
 import express, { Request, Response } from 'express';
+import fs from 'fs';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import path from 'path';
@@ -22,8 +23,22 @@ import {
   ReplayEngine
 } from '@flagtripwire/core';
 
-// Load .env and strip any Admin API keys so the API process never holds or forwards them
-loadDotenv({ path: path.resolve(process.cwd(), '.env') });
+// Helper to reliably find the monorepo root regardless of whether process.cwd() is apps/api or repo root
+function resolveProjectRoot(): string {
+  let dir = process.cwd();
+  while (dir !== path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, 'scenarios', 'personas.yml'))) {
+      return dir;
+    }
+    dir = path.dirname(dir);
+  }
+  return process.cwd();
+}
+
+const projectRoot = resolveProjectRoot();
+
+// Load .env from projectRoot and strip any Admin API keys so the API process never holds or forwards them
+loadDotenv({ path: path.join(projectRoot, '.env') });
 for (const key of Object.keys(process.env)) {
   if (/^FLAGSMITH_API_KEY_/i.test(key)) {
     delete process.env[key];
@@ -33,9 +48,15 @@ for (const key of Object.keys(process.env)) {
 const port = process.env.API_PORT ? parseInt(process.env.API_PORT, 10) : 4000;
 const apiUrl = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
 const environmentKey = process.env.FLAGSMITH_ENVIRONMENT_KEY || '';
-const personasPath = path.resolve(process.cwd(), 'scenarios', 'personas.yml');
-const policiesPath = path.resolve(process.cwd(), 'scenarios', 'policies.yml');
-const dataDir = path.resolve(process.cwd(), process.env.DATA_DIR || '.flagtripwire-data');
+const personasPath = process.env.FLAGTRIPWIRE_PERSONAS
+  ? path.resolve(projectRoot, process.env.FLAGTRIPWIRE_PERSONAS)
+  : path.join(projectRoot, 'scenarios', 'personas.yml');
+const policiesPath = process.env.FLAGTRIPWIRE_POLICIES
+  ? path.resolve(projectRoot, process.env.FLAGTRIPWIRE_POLICIES)
+  : path.join(projectRoot, 'scenarios', 'policies.yml');
+const dataDir = process.env.DATA_DIR
+  ? path.resolve(projectRoot, process.env.DATA_DIR)
+  : path.join(projectRoot, '.flagtripwire-data');
 
 // Core services
 const adapter = new FlagsmithCliAdapter({ apiUrl, environmentKey });
@@ -254,15 +275,32 @@ app.post('/api/baselines/compare', async (req: Request, res: Response) => {
 app.get('/api/stats', async (_req: Request, res: Response) => {
   try {
     const flagsmithHealthy = await adapter.checkHealth();
-    const pm = await getPersonaManager();
-    const personas = pm.getAll();
-    const policies = await getPolicies();
-    const baselines = await baselineManager.listBaselines();
 
-    const totalPersonas = personas.length;
-    const totalPolicies = policies.length;
+    let totalPersonas = 0;
+    try {
+      const pm = await getPersonaManager();
+      totalPersonas = pm.getAll().length;
+    } catch (err) {
+      console.error('[flagtripwire-api] failed to load personas for stats:', err);
+    }
+
+    let totalPolicies = 0;
+    try {
+      const policies = await getPolicies();
+      totalPolicies = policies.length;
+    } catch (err) {
+      console.error('[flagtripwire-api] failed to load policies for stats:', err);
+    }
+
+    let totalBaselines = 0;
+    try {
+      const baselines = await baselineManager.listBaselines();
+      totalBaselines = baselines.length;
+    } catch (err) {
+      console.error('[flagtripwire-api] failed to load baselines for stats:', err);
+    }
+
     const totalFlags = cachedMatrix ? cachedMatrix.features.length : 0;
-    const totalBaselines = baselines.length;
     const evaluated = cachedPolicyResult !== null;
 
     const passedCount = cachedPolicyResult ? cachedPolicyResult.passedCount : 0;
@@ -290,6 +328,7 @@ app.get('/api/stats', async (_req: Request, res: Response) => {
       lastEvaluatedAt: cachedMatrix?.evaluatedAt ?? null
     });
   } catch (err) {
+    console.error('[flagtripwire-api] GET /api/stats unhandled error:', err);
     res.status(500).json({ error: (err as Error).message });
   }
 });
