@@ -1,4 +1,5 @@
 import spawn from 'cross-spawn';
+import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { IFlagEvaluator } from './adapter.interface.js';
@@ -26,10 +27,14 @@ export class FlagsmithCliAdapter implements IFlagEvaluator {
     if (customPath) {
       return customPath;
     }
-    // Default location from Windows install.ps1 or ~/.local/bin
+    // Check ~/.local/bin first
     const userHome = os.homedir();
     const defaultLocalBin = path.join(userHome, '.local', 'bin', process.platform === 'win32' ? 'flagsmith.exe' : 'flagsmith');
-    return defaultLocalBin;
+    if (fs.existsSync(defaultLocalBin)) {
+      return defaultLocalBin;
+    }
+    // Fall back to resolving binary from PATH
+    return process.platform === 'win32' ? 'flagsmith.exe' : 'flagsmith';
   }
 
   public async checkHealth(): Promise<boolean> {

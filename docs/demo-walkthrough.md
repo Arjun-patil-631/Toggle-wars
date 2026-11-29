@@ -184,6 +184,19 @@ The dangerous refund console is gone. The storefront is clean and secure.
 
 ---
 
+### Step 7: Historical Input Replay via Replay Lab
+
+When investigating past incidents or auditing rule modifications over time, the **Replay Lab** allows engineers to replay the exact inputs (persona identities and transient traits) of any historical test run against the current Flagsmith environment:
+
+1. Open the **Replay Lab** in the Dashboard (`http://localhost:5173/replay-lab`) or trigger via the REST API:
+   ```bash
+   curl -X POST http://localhost:4000/api/runs/<run-id>/replay
+   ```
+2. The Replay Lab evaluates the identical historical persona inputs against live Flagsmith without mutating or restoring historical Flagsmith configuration.
+3. The UI side-by-side comparison identifies changed feature states between the original historical run and the fresh evaluation, providing a clear audit trail of flag drift.
+
+---
+
 ## 3. Summary of Protection Value
 
 | Threat / Incident | Without FlagTripwire | With FlagTripwire |

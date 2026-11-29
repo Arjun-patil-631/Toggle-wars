@@ -205,6 +205,13 @@ async function main() {
     console.log(`  ✓ Enabled ${ov.feature} for segment "${ov.segment}"`);
   }
 
+  // Write root .env for CLI and local runs
+  fs.writeFileSync(
+    '.env',
+    `FLAGSMITH_API_URL=${API_URL}\nFLAGSMITH_ENVIRONMENT_KEY=${envKey}\nFLAGSMITH_INTEGRATION=true\n`
+  );
+  console.log('✓ Wrote .env with test environment keys');
+
   // Export environment key to GitHub Actions if running in CI
   if (process.env.GITHUB_ENV) {
     console.log(`::add-mask::${envKey}`);

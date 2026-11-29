@@ -29,8 +29,9 @@ Feature flags are high-leverage runtime controls. As teams introduce segment rul
 - 🎯 **Transient Persona Evaluation:** Evaluates flags via the official Flagsmith CLI (`--trait` overlays) without modifying or polluting Flagsmith identity storage.
 - 🛡️ **Declarative Policy Engine:** YAML-based rules (`scenarios/policies.yml`) with severity tiers (`critical`, `high`, `medium`, `low`) that assert expected flag states per persona.
 - 🔍 **Regression Watch:** Instant diffing between live evaluations and saved baseline snapshots to detect newly exposed features or dropped rules.
+- 🔁 **Replay Lab:** Save test run snapshots and replay historical persona inputs (identities & transient traits) against the currently configured Flagsmith environment to detect runtime drift, identify state mutations, and verify historical regressions without modifying Flagsmith configuration.
 - 💻 **Standalone CLI (`flagtripwire`):** Ergonomic terminal CLI with colored output, table formatters, and `--json` support for seamless CI pipeline integration.
-- 📊 **Executive & Engineer Dashboard:** React 19 + Vite + Tailwind dark-themed dashboard featuring an interactive Persona Studio, Feature Flag Matrix, Policy Monitor, and Regression Explorer.
+- 📊 **Executive & Engineer Dashboard:** React 19 + Vite + Tailwind dark-themed dashboard featuring an interactive Persona Studio, Feature Flag Matrix, Policy Monitor, Regression Explorer, and Replay Lab.
 - 🏪 **Demo E-Commerce Storefront (`ApexStore`):** Full e-commerce showcase demonstrating dynamic flag rendering, live persona switching, and instantaneous visual alerting of targeting leaks.
 - 📄 **Auditable HTML/JSON Reports:** One-click generation of self-contained security and compliance reports for stakeholders.
 
@@ -47,11 +48,12 @@ flagtripwire/
 │   │   ├── evaluator/      # Multi-persona evaluation matrix generator
 │   │   ├── policies/       # Policy parser and assertion engine
 │   │   ├── regression/     # Snapshot storage, diff comparator, and regression watch
+│   │   ├── replay/         # Historical input snapshot storage and replay engine
 │   │   └── reporting/      # Standalone HTML audit report generator
 │   └── cli/                # Standalone CLI binary (`flagtripwire`)
 ├── apps/
 │   ├── api/                # Express 5 REST API (bridge between dashboard and engine)
-│   └── dashboard/          # React + Vite + Tailwind dark-mode SPA
+│   └── dashboard/          # React + Vite + Tailwind dark-mode SPA (Studio, Matrix, Policies, Regression, Replay Lab)
 ├── demo/
 │   └── ecommerce/          # ApexStore sample application showcasing flag behaviors
 ├── infra/
@@ -220,6 +222,7 @@ A complete, step-by-step failure injection and recovery walkthrough is available
 3. **Tripwire Detection:** FlagTripwire fails in CI with exit code 1, catching the critical leak.
 4. **Storefront Verification:** ApexStore immediately surfaces a security alert on the free customer view.
 5. **Remediation & Recovery:** Correcting the targeting rule in Flagsmith returns the test suite to 100% PASS with 0 regression diffs.
+6. **Replay Lab Verification:** Replay historical persona inputs (identities & transient traits) against the live Flagsmith environment to detect runtime drift and identify newly mutated feature states without altering or restoring historical Flagsmith configuration.
 
 ---
 

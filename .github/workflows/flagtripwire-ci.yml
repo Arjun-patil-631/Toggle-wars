@@ -79,7 +79,22 @@ jobs:
 
       - name: Verify FlagTripwire CLI Against Live Flagsmith
         run: |
-          npx flagtripwire validate
-          npx flagtripwire test
-          npx flagtripwire baseline save --name ci-baseline
-          npx flagtripwire baseline compare
+          set -euxo pipefail
+          command -v node
+          command -v npm
+          command -v npx
+          command -v flagsmith
+          flagsmith --version
+          ls -la "$HOME/.local/bin"
+
+          test -f packages/cli/dist/bin/flagtripwire.js
+          sed -i 's/\r$//' packages/cli/dist/bin/flagtripwire.js || true
+          chmod +x packages/cli/dist/bin/flagtripwire.js
+          ls -la packages/cli/dist/bin/flagtripwire.js
+          npm link -w flagtripwire
+          command -v flagtripwire
+
+          flagtripwire validate
+          flagtripwire test
+          flagtripwire baseline save --name ci-baseline
+          flagtripwire baseline compare
