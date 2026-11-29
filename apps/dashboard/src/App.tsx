@@ -51,6 +51,7 @@ export const App: React.FC = () => {
               <Route path="/policies" element={<Policies />} />
               <Route path="/regression" element={<RegressionWatch />} />
               <Route path="/replay" element={<ReplayLab />} />
+              <Route path="/replay-lab" element={<ReplayLab />} />
               <Route path="/ci" element={<CIIntegration />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>
